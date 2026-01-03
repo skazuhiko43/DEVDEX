@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>DEVDEX</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <!-- カッコいいフォント（Google Fonts）を読み込み -->
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;800&family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    /* ▼▼▼ 全体のテーマ（ダークモード） ▼▼▼ */
+    :root {
+      --bg-color: #1e1e1e;       /* VSCode風の背景 */
+      --card-bg: #252526;        /* カードの背景 */
+      --text-main: #d4d4d4;      /* 白っぽい文字 */
+      --accent: #007acc;         /* アクセント（青） */
+      --accent-hover: #0098ff;
+      --border: #3e3e42;
+    }
+
+    body { 
+      font-family: 'Noto Sans JP', sans-serif; 
+      margin: 0; padding: 20px; 
+      background-color: var(--bg-color); 
+      color: var(--text-main);
+      min-height: 100vh; /* 画面いっぱいに広げる */
+      box-sizing: border-box;
+    }
+
+    /* ▼▼▼ タイトル (DEVDEX) ▼▼▼ */
+    header {
+      margin-bottom: 30px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 20px;
+    }
+    h1 { 
+      font-family: 'JetBrains Mono', monospace; /* コードっぽいフォント */
+      font-size: 42px; 
+      margin: 0; 
+      letter-spacing: -2px;
+      color: #fff;
+      text-shadow: 0 0 10px rgba(0, 122, 204, 0.5); /* ほんのり光らせる */
+    }
+    .subtitle {
+      font-size: 14px; color: #888; margin-top: 5px; font-weight: normal;
+    }
+
+    /* ▼▼▼ 言語選択ボタン ▼▼▼ */
+    .menu-buttons { 
+      display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px;
+    }
+    button.lang-btn {
+      padding: 12px 20px; cursor: pointer;
+      background: var(--card-bg); 
+      border: 1px solid var(--border); 
+      border-radius: 4px;
+      color: #fff; font-size: 14px; font-weight: bold;
+      flex: 1 1 auto;
+      transition: 0.2s;
+    }
+    button.lang-btn:hover { 
+      background: var(--accent); border-color: var(--accent); 
+      box-shadow: 0 0 15px rgba(0, 122, 204, 0.4);
+    }
+    /* スマホ調整 */
+    @media (max-width: 600px) {
+      h1 { font-size: 32px; }
+      button.lang-btn { flex: 1 1 40%; font-size: 13px; }
+    }
+
+    /* ▼▼▼ 検索バー ▼▼▼ */
+    #search-box {
+        width: 100%; box-sizing: border-box;
+        padding: 12px; margin-bottom: 15px;
+        background: #3c3c3c; border: 1px solid var(--border);
+        color: #fff; border-radius: 4px; font-size: 16px;
+        display: none;
+    }
+    #search-box::placeholder { color: #aaa; }
+
+    /* ▼▼▼ カテゴリ（属性）フィルタボタン ▼▼▼ */
+    #category-area {
+        display: none; flex-wrap: wrap; gap: 8px; margin-bottom: 20px;
+        padding: 10px; background: #2d2d2d; border-radius: 6px;
+    }
+    .cat-btn {
+        padding: 6px 12px; font-size: 12px; border-radius: 20px;
+        border: 1px solid var(--border); background: var(--bg-color); color: #ccc;
+        cursor: pointer; transition: 0.2s;
+    }
+    .cat-btn:hover, .cat-btn.active {
+        background: var(--accent); color: white; border-color: var(--accent);
+    }
+
+    /* ▼▼▼ 一覧リスト ▼▼▼ */
+    table { 
+        width: 100%; border-collapse: collapse; 
+        background: var(--card-bg); 
+        box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+        border-radius: 8px; overflow: hidden;
+        display: none;
+    }
+    
+    th, td {
+      border-bottom: 1px solid var(--border);
+      padding: 12px 15px; text-align: left; font-size: 15px;
+    }
+    th { background: #333; color: #aaa; font-weight: bold; }
+    
+    /* 英単語の強調 */
+    td:first-child { 
+        font-family: 'JetBrains Mono', monospace; 
+        color: #9cdcfe; /* VSCodeの水色 */
+        font-weight: bold; 
+    }
+    td:nth-child(2) { font-size: 13px; color: #aaa; } /* 読み */
+
+    tr:hover { background-color: #37373d; cursor: pointer; }
+
+    /* ▼▼▼ 詳細画面（オーバーレイ） ▼▼▼ */
+    #detailView {
+      display: none;
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(0, 0, 0, 0.8); /* 背景暗く */
+      backdrop-filter: blur(5px);
+      z-index: 100;
+      padding: 20px; box-sizing: border-box;
+      overflow-y: auto;
+    }
+    
+    .modal-content {
+        background: var(--card-bg);
+        border: 1px solid var(--border);
+        max-width: 800px; margin: 40px auto;
+        padding: 30px; border-radius: 12px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        position: relative;
+    }
+
+    .detail-header { border-bottom: 1px solid var(--border); padding-bottom: 15px; margin-bottom: 20px; }
+    .word-title { 
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 36px; color: #9cdcfe; margin: 0; 
+    }
+    .kana-subtitle { font-size: 16px; color: #888; margin-top: 5px; display: block; }
+
+    .tag-badge {
+        display: inline-block; background: #444; color: #ddd;
+        font-size: 12px; padding: 2px 8px; border-radius: 4px;
+        margin-bottom: 10px;
+    }
+
+    .section-title { 
+        font-weight: bold; margin-top: 25px; margin-bottom: 8px; 
+        color: var(--accent); border-left: 3px solid var(--accent); padding-left: 10px; 
+    }
+    .detail-text { font-size: 16px; line-height: 1.8; color: #ddd; }
+
+    /* コード表示エリア */
+    pre {
+      background: #111; color: #ce9178; /* VSCodeの文字列色 */
+      padding: 15px; border-radius: 6px; border: 1px solid #333;
+      overflow-x: auto; font-family: 'JetBrains Mono', monospace; font-size: 14px;
+    }
+
+    /* 閉じるボタン */
+    .close-btn {
+      position: sticky; bottom: 20px; float: right;
+      padding: 10px 24px; background: var(--accent); color: white; border: none;
+      border-radius: 50px; cursor: pointer; font-size: 16px; font-weight: bold;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+    }
+    .close-btn:hover { background: var(--accent-hover); }
+
+  </style>
+</head>
+
+<body>
+
+  <header>
+    <h1>DEVDEX</h1>
+    <div class="subtitle">Developers Code Dictionary</div>
+  </header>
+
+  <!-- 言語選択ボタン -->
+  <div class="menu-buttons">
+    <button class="lang-btn" onclick="initLanguage('Lua')">Lua</button>
+    <button class="lang-btn" onclick="initLanguage('CSharp')">C#</button>
+    <button class="lang-btn" onclick="initLanguage('JavaScript')">JS</button>
+    <button class="lang-btn" onclick="initLanguage('Python')">Python</button>
+    <button class="lang-btn" onclick="initLanguage('JSON')">JSON</button>
+    <button class="lang-btn" onclick="initLanguage('HTML')">HTML</button>
+    <button class="lang-btn" onclick="initLanguage('CSS')">CSS</button>
+  </div>
+
+  <h2 id="lang-title" style="display:none; color:#888; font-size:16px;"></h2>
+
+  <!-- カテゴリフィルタボタン -->
+  <div id="category-area">
+      <!-- JSでボタンが生成されます -->
+  </div>
+
+  <input type="text" id="search-box" placeholder="Search word..." onkeyup="filterData()">
+
+  <table id="vocabTable">
+    <thead>
+      <tr>
+        <th>WORD</th>
+        <th>READING</th>
+        <th>MEANING</th>
+      </tr>
+    </thead>
+    <tbody id="vocabBody"></tbody>
+  </table>
+  
+  <!-- 余白調整用（固定高さのdivは廃止し、paddingで対応済） -->
+
+  <!-- ▼▼▼ 詳細画面 ▼▼▼ -->
+  <div id="detailView" onclick="if(event.target == this) goBack()">
+    <div class="modal-content">
+        <div class="detail-header">
+            <span id="detailCategory" class="tag-badge">Category</span>
+            <div id="detailWord" class="word-title"></div>
+            <div id="detailKana" class="kana-subtitle"></div>
+        </div>
+
+        <div>
+            <span class="section-title">意味</span>
+            <div id="detailMeaning" class="detail-text"></div>
+        </div>
+
+        <div>
+            <span class="section-title">解説</span>
+            <div id="detailDetail" class="detail-text"></div>
+        </div>
+
+        <div>
+            <span class="section-title">コード例</span>
+            <pre><code id="detailCode"></code></pre>
+        </div>
+
+        <button class="close-btn" onclick="goBack()">CLOSE</button>
+    </div>
+  </div>
+
+  <script src="data.js"></script>
+
+  <script>
+    let currentData = [];    // その言語の全データ
+    let currentLang = "";
+
+    // ▼ 言語を選択した時の初期化処理
+    function initLanguage(lang) {
+      currentLang = lang;
+      const allWords = vocabularyData[lang];
+      
+      if (!allWords) { alert("Data not found"); return; }
+      
+      currentData = allWords;
+
+      // タイトル表示
+      document.getElementById('lang-title').style.display = 'block';
+      document.getElementById('lang-title').innerText = `> ${lang} Selected`;
+      
+      // 検索窓・テーブル表示
+      document.getElementById('search-box').style.display = 'block';
+      document.getElementById('search-box').value = "";
+      document.getElementById('vocabTable').style.display = 'table';
+      document.getElementById('category-area').style.display = 'flex';
+
+      // カテゴリボタンを生成
+      generateCategoryButtons(allWords);
+
+      // 最初は全て表示
+      renderTable(allWords);
+    }
+
+    // ▼ カテゴリボタンを作る関数
+    function generateCategoryButtons(words) {
+        const area = document.getElementById('category-area');
+        area.innerHTML = ""; // クリア
+
+        // データからカテゴリ一覧を抽出（重複削除）
+        const categories = ["ALL", ...new Set(words.map(item => item.category))];
+
+        categories.forEach(cat => {
+            const btn = document.createElement('button');
+            btn.className = "cat-btn";
+            if(cat === "ALL") btn.classList.add("active");
+            btn.innerText = cat;
+            btn.onclick = () => filterByCategory(cat, btn);
+            area.appendChild(btn);
+        });
+    }
+
+    // ▼ カテゴリで絞り込む関数
+    function filterByCategory(cat, btnElement) {
+        // ボタンの色を変える処理
+        document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
+        btnElement.classList.add('active');
+
+        // 絞り込み
+        let filtered = [];
+        if (cat === "ALL") {
+            filtered = currentData;
+        } else {
+            filtered = currentData.filter(item => item.category === cat);
+        }
+        renderTable(filtered);
+    }
+
+    // ▼ テーブル描画
+    function renderTable(words) {
+        const tbody = document.getElementById('vocabBody');
+        tbody.innerHTML = '';
+        words.forEach(item => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+            <td>${item.word}</td>
+            <td>${item.kana}</td>
+            <td>${item.meaning}</td>
+            `;
+            tr.onclick = () => showDetail(item);
+            tbody.appendChild(tr);
+        });
+    }
+
+    // ▼ 検索機能
+    function filterData() {
+        const text = document.getElementById('search-box').value.toLowerCase();
+        // 現在のカテゴリ選択状況は無視して、全体から検索する仕様にします（使いやすさ優先）
+        const filtered = currentData.filter(item => 
+            item.word.toLowerCase().includes(text) || 
+            item.kana.includes(text) || 
+            item.meaning.includes(text)
+        );
+        renderTable(filtered);
+    }
+
+    // ▼ 詳細画面
+    function showDetail(item) {
+      document.getElementById('detailView').style.display = 'block';
+      document.getElementById('detailCategory').innerText = item.category; // カテゴリ表示
+      document.getElementById('detailWord').innerText = item.word;
+      document.getElementById('detailKana').innerText = item.kana;
+      document.getElementById('detailMeaning').innerText = item.meaning;
+      document.getElementById('detailDetail').innerText = item.detail;
+      document.getElementById('detailCode').innerText = item.code;
+    }
+
+    function goBack() {
+      document.getElementById('detailView').style.display = 'none';
+    }
+  </script>
+
+</body>
+</html>
